@@ -1,0 +1,74 @@
+name: docs-runbook-manual
+version: 1.0.0
+description: Quarto-based Markdown → PDF documentation pipeline with indexed binder output
+
+type: scaffold
+target_path: docs/runbook-manual
+
+needs:
+  system:
+    - quarto
+    - curl        # for font downloads
+
+lifecycle:
+  sync:
+    - scripts/build-binder.sh
+    - scripts/build-singles.sh
+    - scripts/setup-fonts.sh
+    - scripts/normalize-runbook.sh
+    - binder/filters/index-terms.lua
+    - binder/fonts/fonts.yml
+  seed:
+    - runbooks/
+    - binder/chapters/
+    - binder/assets/
+    - scripts/setup.md
+
+agent: |
+  This standard provides a PDF documentation pipeline. It converts Markdown
+  runbooks into professionally formatted PDFs — both individually and as a
+  compiled binder with table of contents and back-of-book index.
+
+  ## Directory Structure
+  After installation, the project will have:
+    docs/runbook-manual/
+    ├── runbooks/           ← drop .md source files here
+    ├── binder/
+    │   ├── chapters/       ← normalized .qmd files (built from runbooks/)
+    │   ├── filters/        ← Lua filters for Quarto
+    │   ├── fonts/          ← downloaded TTF fonts
+    │   └── assets/         ← images and other assets
+    ├── scripts/
+    │   ├── build-binder.sh   ← compile all chapters into one PDF
+    │   ├── build-singles.sh  ← render each chapter as a standalone PDF
+    │   ├── setup-fonts.sh    ← download fonts from Google Fonts
+    │   └── normalize-runbook.sh  ← prep a .md into a .qmd chapter
+    └── output/
+        ├── *.pdf             ← compiled binder PDF
+        └── singles/          ← individual chapter PDFs
+
+  ## Workflow
+  1. Place .md files in runbooks/
+  2. Normalize: convert .md to .qmd with proper frontmatter, place in binder/chapters/
+  3. Build binder: `bash scripts/build-binder.sh`
+  4. Build singles: `bash scripts/build-singles.sh`
+  5. Output appears in output/
+
+  ## First-Time Setup
+  If quarto is not installed:
+    wget https://github.com/quarto-dev/quarto-cli/releases/latest/download/quarto-linux-amd64.deb
+    sudo dpkg -i quarto-linux-amd64.deb
+    quarto install tinytex
+
+  To install fonts: `bash scripts/setup-fonts.sh`
+  To use a different font: `bash scripts/setup-fonts.sh "Roboto"`
+
+  ## Index Terms
+  Use ((Term)) or ((Category:Subterm)) syntax in .qmd files to add
+  entries to the back-of-book index.
+
+  ## Verification
+  After building, confirm:
+  - output/ contains the binder PDF
+  - output/singles/ contains individual PDFs
+  - Open a PDF to verify: TOC, page headers, code formatting, index

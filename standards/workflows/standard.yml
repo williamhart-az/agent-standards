@@ -1,0 +1,56 @@
+name: workflows
+version: 1.0.0
+description: Agentic workflow commands for planning, implementing, debugging, reviewing, and shipping
+
+type: scaffold
+target_path: .
+
+lifecycle:
+  sync:
+    - .agent/workflows/commit.md
+    - .agent/workflows/debug.md
+    - .agent/workflows/implement.md
+    - .agent/workflows/onboard.md
+    - .agent/workflows/plan.md
+    - .agent/workflows/pr.md
+    - .agent/workflows/research.md
+    - .agent/workflows/review.md
+
+agent: |
+  This standard provides a suite of agentic workflow commands. Each workflow
+  is a markdown file with a YAML frontmatter `description` field followed by
+  step-by-step instructions for the agent.
+
+  ## Available Workflows
+
+  After installation, the project will have:
+    .agent/workflows/
+    ├── commit.md      — Smart git commit with conventional messages
+    ├── debug.md       — Root cause analysis and systematic debugging
+    ├── implement.md   — Execute an implementation plan with validation loops
+    ├── onboard.md     — Analyze a project and generate onboarding docs
+    ├── plan.md        — Create an implementation plan (Dev-Focused or Generalized)
+    ├── pr.md          — Create a pull request with generated description
+    ├── research.md    — Structured research for docs and best practices
+    └── review.md      — Comprehensive code and logic review
+
+  ## How to Use
+
+  Agents load a workflow by reading the corresponding .md file and following
+  its instructions. Some agent tools (e.g. Claude Code custom commands,
+  Kilo ctrl+p commands) can map slash-commands to these files automatically.
+
+  ## Adding Custom Workflows
+
+  To add a new workflow:
+  1. Create a new .md file in .agent/workflows/
+  2. Add a YAML frontmatter with `description`
+  3. Write step-by-step instructions following the existing pattern
+  4. The file becomes part of the project (seed lifecycle), not overwritten
+     on re-apply of this standard. Only the 8 built-in workflows above are sync.
+
+  ## Integration with agent-behavior Standard
+
+  The plan and implement workflows implement the "Plan Before Implementing"
+  and "Verify Before Marking Done" principles from the agent-behavior standard.
+  The debug workflow implements "Autonomous Bug Fixing".

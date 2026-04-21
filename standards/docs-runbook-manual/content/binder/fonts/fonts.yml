@@ -1,0 +1,25 @@
+# Font Registry
+# Fonts are downloaded from Google Fonts and stored in binder/fonts/
+# Browse fonts at: https://fonts.google.com
+#
+# To change fonts, tell the LLM:
+#   "Use Roboto for the manual"
+# It will add an entry here and run setup-fonts.sh.
+
+default: inter
+
+fonts:
+  inter:
+    name: "Inter"
+    google_family: "Inter"
+    files:
+      regular: "Inter-Regular.ttf"
+      bold: "Inter-Bold.ttf"
+      italic: "Inter-Italic.ttf"
+      bolditalic: "Inter-BoldItalic.ttf"
+
+  # Fallback — always available on Linux/WSL systems
+  dejavu:
+    name: "DejaVu Sans"
+    system: true
+    fallback: true

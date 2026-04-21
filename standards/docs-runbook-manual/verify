@@ -1,0 +1,32 @@
+#!/bin/bash
+# Verify that the docs-runbook-manual standard was installed correctly.
+# Called by the apply script after installation.
+#
+# Args: $1 = standard directory, $2 = project path
+
+PROJECT="$2"
+TARGET="$PROJECT/docs/runbook-manual"
+OK=true
+
+check() {
+  if [ -e "$1" ]; then
+    echo "    ✓ $2"
+  else
+    echo "    ✗ $2"
+    OK=false
+  fi
+}
+
+check "$TARGET/scripts/build-binder.sh"    "build-binder.sh"
+check "$TARGET/scripts/build-singles.sh"   "build-singles.sh"
+check "$TARGET/scripts/setup-fonts.sh"     "setup-fonts.sh"
+check "$TARGET/binder/filters/index-terms.lua" "index-terms.lua filter"
+check "$TARGET/binder/fonts/fonts.yml"     "fonts.yml"
+check "$TARGET/runbooks"                   "runbooks/ directory"
+check "$TARGET/output"                     "output/ directory"
+
+if $OK; then
+  exit 0
+else
+  exit 1
+fi
