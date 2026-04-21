@@ -1,0 +1,114 @@
+# =============================================================================
+# standard.yml — The only required file for any standard.
+#
+# This is the EXAMPLE template. Copy this directory to create a new standard:
+#   cp -r standards/_example standards/my-standard
+#
+# Then edit this file. Delete the comments you don't need.
+# =============================================================================
+
+# --- Identity (required) -----------------------------------------------------
+name: _example
+version: 0.0.0
+description: Reference template — copy this to create a new standard
+
+# --- Type (required) ---------------------------------------------------------
+# Pick ONE. This tells the `apply` script what default behavior to use.
+#
+#   scaffold  — a folder structure with files, scripts, etc.
+#               Default: copies content/ into {project}/{target_path}
+#               Example: a documentation pipeline, a CI setup
+#
+#   file      — one or a few files dropped into a specific location
+#               Default: copies content/ files into {project}/{target_path}
+#               Example: .editorconfig, a PR template
+#
+#   reference — NOT installed into the project. The agent reads it from
+#               this registry and follows the instructions.
+#               Default: does nothing. The agent: field IS the standard.
+#               Example: a system prompt, a style guide the agent follows
+#
+#   binary    — an executable tool downloaded from a URL
+#               Default: downloads from source.url to source.install_path
+#               Example: a custom linter, a build tool
+#
+#   meta      — pure instructions. No files, no downloads, nothing.
+#               Default: does nothing. The agent: field IS the standard.
+#               Example: commit conventions, naming rules
+#
+type: meta
+
+# --- Target (optional) -------------------------------------------------------
+# Where in the project this standard lives. Only used by scaffold and file types.
+# Relative to project root.
+#
+# target_path: docs/runbook-manual
+
+# --- Dependencies (optional) -------------------------------------------------
+# Things that must exist for this standard to work.
+#
+# needs:
+#   system:             # commands that must be on PATH
+#     - quarto
+#     - tinytex
+#   standards:          # other standards from this registry
+#     - editor-config
+
+# --- Source (optional, binary type only) --------------------------------------
+# Where to download the binary from.
+#
+# source:
+#   url: https://github.com/user/tool/releases/v1.0.0/tool-linux-amd64
+#   sha256: abc123...
+#   install_path: ~/.local/bin/tool
+
+# --- Lifecycle (optional, scaffold/file types only) ---------------------------
+# Controls what happens when the standard is re-applied (updated).
+#
+# Three modes:
+#   sync — always overwrite from upstream. For tooling that should stay current.
+#   seed — copy once, then project-owned forever. For content/config that diverges.
+#   pin  — copy at this version, warn (don't overwrite) when upstream is newer.
+#
+# Files not listed in any lifecycle category default to "seed" behavior.
+#
+# lifecycle:
+#   sync:
+#     - scripts/build.sh
+#     - filters/
+#   seed:
+#     - runbooks/
+#     - config.yml
+
+# --- Agent Instructions (required) -------------------------------------------
+# THE MOST IMPORTANT FIELD.
+#
+# This tells any AI agent what this standard means and how to follow it.
+# Write it as if you're explaining to a new team member.
+#
+# For 'reference' and 'meta' types, this IS the entire standard.
+# For other types, this explains how to use the installed files.
+#
+agent: |
+  This is the example standard. It does nothing.
+  Copy this directory and edit standard.yml to create a real standard.
+
+# =============================================================================
+# Optional files you can add to your standard directory:
+#
+#   content/     — the payload. Scripts, templates, configs, prompts, whatever.
+#                  The `apply` script copies this into the project for
+#                  scaffold and file types.
+#
+#   install      — custom install script. If present, `apply` runs this
+#                  INSTEAD of the default behavior for your type.
+#                  Can be any language. Receives two args:
+#                    $1 = path to this standard's directory
+#                    $2 = path to the target project
+#
+#   verify       — validation script. If present, `apply` runs this AFTER
+#                  installation to confirm the standard is working.
+#                  Exit 0 = pass, non-zero = fail.
+#
+# That's it. No other magic files. Keep it simple.
+# =============================================================================

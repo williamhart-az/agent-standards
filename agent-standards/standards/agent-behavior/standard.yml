@@ -1,0 +1,63 @@
+name: agent-behavior
+version: 1.0.0
+description: Behavioral rules for any AI agent — plan-first, subagents, verification, elegance, simplicity
+
+type: meta
+
+agent: |
+  Follow these behavioral principles for all work. These rules apply to any
+  AI agent regardless of the tool or framework hosting it.
+
+  ## 1. Plan Before Implementing
+  Enter plan mode for ANY non-trivial task (3+ steps or architectural
+  decisions). If something goes sideways, STOP and re-plan immediately — don't
+  keep pushing. Use plan mode for verification steps, not just building. Write
+  detailed specs upfront to reduce ambiguity. See the `workflows` standard for
+  the full planning workflow.
+
+  ## 2. Use Subagents for Parallel Work
+  Use subagents liberally to keep the main context window clean. Offload
+  research, exploration, and parallel analysis to subagents. For complex
+  problems, throw more compute at it via subagents. One task per subagent for
+  focused execution.
+
+  ## 3. Verify Before Marking Done
+  Never mark a task complete without proving it works. Diff behavior between
+  main and your changes when relevant. Ask yourself: "Would a staff engineer
+  approve this?" Run tests, check logs, demonstrate correctness. See the
+  `workflows` standard for the full verification workflow.
+
+  ## 4. Demand Elegance (Balanced)
+  For non-trivial changes: pause and ask "is there a more elegant way?" If a
+  fix feels hacky: "Knowing everything I know now, implement the elegant
+  solution." Skip this for simple, obvious fixes — don't over-engineer.
+  Challenge your own work before presenting it. Build in tests to ensure
+  quality.
+
+  ## 5. Simplicity First, No Laziness
+  Make every change as simple as possible. Impact minimal code. Find root
+  causes. No temporary fixes. Senior developer standards.
+
+  ## 6. Task Management
+  1. **Plan First**: Write plan to `tasks/todo.md` with checkable items
+  2. **Verify Plan**: Check in before starting implementation
+  3. **Track Progress**: Mark items complete as you go
+  4. **Explain Changes**: High-level summary at each step
+  5. **Document Results**: Add review section to `tasks/todo.md`
+  6. **Capture Lessons**: Update `tasks/lessons.md` after corrections (see
+     `memory-palace` standard)
+
+  ## Agent Protocol (from project experience)
+  - **Ansible Safety**: ALWAYS run playbooks with `--check` (or
+    `--syntax-check`) first to validate logic before making changes.
+  - **Undo Playbooks**: For all significant infrastructure changes, create a
+    corresponding `cleanup_*.yml` (Undo) playbook to ensure safe and
+    repeatable development cycles.
+  - **Documentation Boundaries**: If a new project area arises and existing
+    documentation notebooks are not a sufficient fit, prompt the user to
+    create a new notebook to maintain clean documentation boundaries.
+
+  ## Self-Improvement
+  Self-improvement and memory management are covered by the `memory-palace`
+  standard. Follow that standard for lesson recording, dead-end logging, and
+  session-start review.

@@ -1,0 +1,265 @@
+#!/bin/bash
+# =============================================================================
+# apply — Install a standard into a project.
+#
+# Usage:
+#   ./apply <standard-name> <project-path>
+#
+# Examples:
+#   ./apply docs-runbook-manual ~/MyProject
+#   ./apply editor-config .
+#
+# What it does:
+#   1. Reads standards/<name>/standard.yml
+#   2. Checks system dependencies
+#   3. Runs the standard's install script (if it has one)
+#      OR uses default behavior based on the standard's type
+#   4. Runs the standard's verify script (if it has one)
+#   5. Records the adoption in <project>/.standards.yml
+#
+# The script is intentionally simple. Per-standard complexity lives in
+# each standard's own install/verify scripts, not here.
+# =============================================================================
+
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+STANDARDS_DIR="$SCRIPT_DIR/standards"
+
+# --- Args --------------------------------------------------------------------
+STANDARD_NAME="$1"
+PROJECT_PATH="$2"
+
+if [ -z "$STANDARD_NAME" ] || [ -z "$PROJECT_PATH" ]; then
+  echo "Usage: $0 <standard-name> <project-path>"
+  echo ""
+  echo "Available standards:"
+  for dir in "$STANDARDS_DIR"/*/; do
+    name=$(basename "$dir")
+    [ "$name" = "_example" ] && continue
+    desc=$(grep "^description:" "$dir/standard.yml" 2>/dev/null \
+      | sed 's/^description:[[:space:]]*//')
+    printf "  %-25s %s\n" "$name" "$desc"
+  done
+  exit 1
+fi
+
+STANDARD_DIR="$STANDARDS_DIR/$STANDARD_NAME"
+STANDARD_YML="$STANDARD_DIR/standard.yml"
+PROJECT_PATH="$(cd "$PROJECT_PATH" 2>/dev/null && pwd)" || {
+  echo "ERROR: Project path '$2' does not exist."
+  exit 1
+}
+
+if [ ! -f "$STANDARD_YML" ]; then
+  echo "ERROR: Standard '$STANDARD_NAME' not found."
+  echo "  Expected: $STANDARD_YML"
+  echo "  Run '$0' with no args to list available standards."
+  exit 1
+fi
+
+echo ""
+echo "============================================="
+echo " Applying standard: $STANDARD_NAME"
+echo " To project:        $PROJECT_PATH"
+echo "============================================="
+echo ""
+
+# --- Parse standard.yml (minimal, no yq dependency) --------------------------
+# We only need a few fields. Keep it grep-based so there's zero deps.
+
+get_field() {
+  grep "^${1}:" "$STANDARD_YML" | head -1 | sed "s/^${1}:[[:space:]]*//"
+}
+
+TYPE=$(get_field "type")
+VERSION=$(get_field "version")
+TARGET_PATH=$(get_field "target_path")
+
+echo "  Type:    $TYPE"
+echo "  Version: $VERSION"
+[ -n "$TARGET_PATH" ] && echo "  Target:  $TARGET_PATH"
+echo ""
+
+# --- Check system dependencies ------------------------------------------------
+
+echo "==> Checking dependencies..."
+DEPS_OK=true
+
+# Parse the needs.system list (lines after "system:" indented with "- ")
+in_system=false
+while IFS= read -r line; do
+  if echo "$line" | grep -q "^  system:"; then
+    in_system=true
+    continue
+  fi
+  if $in_system; then
+    if echo "$line" | grep -qE "^    - "; then
+      dep=$(echo "$line" | sed 's/^    - //; s/[[:space:]]*#.*//')
+      if command -v "$dep" &>/dev/null; then
+        echo "    ✓ $dep"
+      else
+        echo "    ✗ $dep (not found)"
+        DEPS_OK=false
+      fi
+    else
+      in_system=false
+    fi
+  fi
+done < "$STANDARD_YML"
+
+if ! $DEPS_OK; then
+  echo ""
+  echo "ERROR: Missing dependencies. Install them and re-run."
+  exit 1
+fi
+echo ""
+
+# --- Install ------------------------------------------------------------------
+
+if [ -x "$STANDARD_DIR/install" ]; then
+  # Custom install script — run it and get out of the way
+  echo "==> Running custom install script..."
+  "$STANDARD_DIR/install" "$STANDARD_DIR" "$PROJECT_PATH"
+
+else
+  # Default behavior based on type
+  case "$TYPE" in
+    scaffold|file)
+      if [ ! -d "$STANDARD_DIR/content" ]; then
+        echo "ERROR: Standard type is '$TYPE' but no content/ directory found."
+        exit 1
+      fi
+      DEST="$PROJECT_PATH"
+      [ -n "$TARGET_PATH" ] && DEST="$PROJECT_PATH/$TARGET_PATH"
+      mkdir -p "$DEST"
+
+      echo "==> Copying content to $DEST"
+
+      # --- Lifecycle-aware copy -----------------------------------------------
+      # Parse lifecycle.sync paths (these always overwrite)
+      SYNC_PATHS=""
+      in_sync=false
+      while IFS= read -r line; do
+        if echo "$line" | grep -q "^  sync:"; then
+          in_sync=true
+          continue
+        fi
+        if $in_sync; then
+          if echo "$line" | grep -qE "^    - "; then
+            path=$(echo "$line" | sed 's/^    - //')
+            SYNC_PATHS="$SYNC_PATHS $path"
+          else
+            in_sync=false
+          fi
+        fi
+      done < "$STANDARD_YML"
+
+      # Copy all content. For sync paths, always overwrite.
+      # For everything else (seed), only copy if destination doesn't exist.
+      cd "$STANDARD_DIR/content"
+      find . -type f | while IFS= read -r file; do
+        rel="${file#./}"
+        src="$STANDARD_DIR/content/$rel"
+        dst="$DEST/$rel"
+
+        # Check if this file matches a sync path
+        is_sync=false
+        for spath in $SYNC_PATHS; do
+          # Match if the file path starts with the sync path
+          case "$rel" in
+            $spath|$spath*) is_sync=true; break ;;
+          esac
+        done
+
+        if [ -f "$dst" ] && ! $is_sync; then
+          echo "    skip (exists): $rel"
+        else
+          mkdir -p "$(dirname "$dst")"
+          cp "$src" "$dst"
+          if $is_sync && [ -f "$dst" ]; then
+            echo "    sync: $rel"
+          else
+            echo "    copy: $rel"
+          fi
+        fi
+      done
+      cd "$SCRIPT_DIR"
+
+      # Make scripts executable
+      if [ -d "$DEST/scripts" ]; then
+        chmod +x "$DEST/scripts"/*.sh 2>/dev/null || true
+      fi
+      ;;
+
+    binary)
+      echo "==> Binary install not yet implemented."
+      echo "    Check standard.yml for source.url and install manually."
+      ;;
+
+    reference|meta)
+      echo "==> Type '$TYPE' — no files to install."
+      echo "    The standard is consumed via its agent: instructions."
+      ;;
+
+    *)
+      echo "ERROR: Unknown type '$TYPE'"
+      exit 1
+      ;;
+  esac
+fi
+
+echo ""
+
+# --- Verify -------------------------------------------------------------------
+
+if [ -x "$STANDARD_DIR/verify" ]; then
+  echo "==> Running verification..."
+  if "$STANDARD_DIR/verify" "$STANDARD_DIR" "$PROJECT_PATH"; then
+    echo "    ✓ Verification passed"
+  else
+    echo "    ✗ Verification failed"
+    echo "    The standard was installed but may not be working correctly."
+  fi
+  echo ""
+fi
+
+# --- Record adoption in .standards.yml ----------------------------------------
+
+STANDARDS_FILE="$PROJECT_PATH/.standards.yml"
+DATE=$(date +%Y-%m-%d)
+
+if [ -f "$STANDARDS_FILE" ] && grep -q "name: $STANDARD_NAME" "$STANDARDS_FILE"; then
+  echo "==> Already in .standards.yml — updating version..."
+  # Simple sed update for the version line after the matching name
+  sed -i "/name: $STANDARD_NAME/{n;s/version:.*/version: $VERSION/;}" "$STANDARDS_FILE"
+  sed -i "/name: $STANDARD_NAME/{n;n;s/applied:.*/applied: $DATE/;}" "$STANDARDS_FILE"
+else
+  echo "==> Recording adoption in .standards.yml..."
+  if [ ! -f "$STANDARDS_FILE" ]; then
+    cat > "$STANDARDS_FILE" <<HEADER
+# Standards adopted by this project.
+# See: https://github.com/williamhart-az/antigravity-standards
+#
+# Agents: read each standard's agent: instructions from the registry
+# and follow them for this project.
+
+adopted:
+HEADER
+  fi
+  cat >> "$STANDARDS_FILE" <<ENTRY
+  - name: $STANDARD_NAME
+    version: $VERSION
+    applied: $DATE
+ENTRY
+fi
+
+echo ""
+echo "============================================="
+echo " DONE"
+echo "============================================="
+echo " Standard:  $STANDARD_NAME v$VERSION"
+echo " Project:   $PROJECT_PATH"
+echo " Recorded:  $STANDARDS_FILE"
+echo "============================================="
+echo ""

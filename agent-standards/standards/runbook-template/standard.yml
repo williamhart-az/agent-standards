@@ -1,0 +1,42 @@
+name: runbook-template
+version: 1.0.0
+description: Standard runbook template with gotchas/lessons section for operational documentation
+
+type: scaffold
+target_path: docs
+
+lifecycle:
+  seed:
+    - runbook.md
+    - gotchas.md
+
+agent: |
+  This standard provides a runbook template for operational documentation.
+  Use it when a project needs structured runbooks for procedures, operations,
+  or incident response.
+
+  ## Directory Structure
+
+  After installation, the project will have:
+    docs/
+    ├── runbook.md     ← template for operational procedures
+    └── gotchas.md     ← lessons learned and known pitfalls
+
+  ## Runbook Template
+
+  The runbook.md template provides a standard structure:
+  1. **Overview**: Purpose and scope of this runbook
+  2. **Prerequisites**: What you need before starting
+  3. **Procedure**: Step-by-step instructions
+  4. **Verification**: How to confirm success
+  5. **Rollback**: How to undo changes if something goes wrong
+  6. **Troubleshooting**: Common issues and their solutions
+
+  ## Gotchas / Lessons Learned
+
+  The gotchas.md file captures operational wisdom — things that went wrong,
+  non-obvious behaviors, and workarounds. Update it whenever you encounter
+  an unexpected behavior during operations.
+
+  Both files are seed lifecycle — the project owns them after first copy
+  and they will not be overwritten on re-apply.

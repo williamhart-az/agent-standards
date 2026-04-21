@@ -12,3 +12,6 @@ wheels/
 .env
 
 .ruff_cache
+
+# Windows Zone.Identifier alternate data streams
+*:Zone.Identifier

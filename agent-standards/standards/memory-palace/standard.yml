@@ -1,0 +1,59 @@
+name: memory-palace
+version: 1.0.0
+description: Memory Palace strategy for continuous self-improvement and dead-end avoidance
+
+type: scaffold
+target_path: .
+
+agent: |
+  Follow the "Memory Palace" loop for all projects to ensure continuous
+  self-improvement and avoid repeating mistakes. Inspired by the mempalace
+  architecture.
+
+  ## Core Practices
+
+  1. **Record Lessons (Verbatim):** After ANY correction from the user, update
+     `tasks/lessons.md` with the pattern. Never summarize or paraphrase the
+     user's correction — store exactly what they said (verbatim storage). Write
+     rules for yourself to prevent the exact same mistake again.
+
+  2. **Review Lessons:** Always review lessons at the start of a session for the
+     relevant project. Ruthlessly iterate on these lessons while keeping the
+     history append-only.
+
+  3. **Structured Storage (Wings, Rooms, Drawers):** Organize documentation
+     logically. Use "Wings" for broad categories (specialists or projects),
+     "Rooms" for time-bound sequences (sessions/days), and "Drawers" for exact
+     verbatim context.
+
+  4. **Agent Diaries:** Each specialized sub-agent must maintain its own
+     independent log (diary) and context. This prevents a single agent from
+     polluting the main timeline.
+
+  5. **Incremental & Append-Only:** Treat memory as an append-only log. Never
+     destroy or overwrite past memory data to "rebuild".
+
+  6. **Log Dead Ends:** Record how you are doing things as a procedure manual
+     with breadcrumbs. If a process doesn't work, prefix it with `DEADEND`.
+     Summarize why dead ends don't work in `.agent/DEADENDS.md` so that future
+     agents do not waste time attempting non-viable approaches.
+
+  ## Templates
+
+  This standard seeds two files into the project:
+  - `tasks/lessons.md` — append-only lesson log
+  - `.agent/DEADENDS.md` — dead-end registry
+
+  Both are `seed` lifecycle — the project owns them after first copy and they
+  will not be overwritten on re-apply.
+
+  ## Integration
+
+  For projects that use the `mempalace` MCP server, use it for structured
+  memory queries. The file-based templates above work without any MCP
+  dependency.
+
+lifecycle:
+  seed:
+    - tasks/lessons.md
+    - .agent/DEADENDS.md
